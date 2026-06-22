@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeSchedule AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+    <div class="max-w-4xl mx-auto px-4 py-16">
+        <header class="text-center mb-12">
+            <span class="text-xs font-semibold tracking-widest text-emerald-400 uppercase bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+                Hackathon Build Phase
+            </span>
+            <h1 class="text-5xl font-black tracking-tight mt-4 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">
+                VibeSchedule AI
+            </h1>
+            <p class="text-slate-400 mt-2 text-base">Dump your chaotic deadlines and thoughts. Let AI build your calm, realistic roadmap.</p>
+        </header>
+
+        <main class="space-y-8">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                <label class="block text-sm font-medium text-slate-300 mb-3">What tasks or exams are currently keeping you up at night?</label>
+                <textarea id="taskInput" rows="5" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all resize-none text-sm" placeholder="e.g., I have a Signal Processing lab report due on Thursday morning, a math test on Friday, and I haven't started preparing at all..."></textarea>
+                <button id="generateBtn" onclick="generateRoadmap()" class="mt-4 w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-bold py-3 px-6 rounded-xl transition-all cursor-pointer shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20 text-center text-sm tracking-wide">
+                    Construct My Roadmap ✨
+                </button>
+            </div>
+
+            <div id="loader" class="hidden text-center py-12">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-2 border-emerald-500 border-t-transparent"></div>
+                <p class="mt-3 text-xs tracking-wider text-slate-500 uppercase">Gemini is structuring your workspace...</p>
+            </div>
+
+            <div id="resultContainer" class="hidden bg-slate-900 border border-emerald-500/20 p-8 rounded-2xl shadow-2xl">
+                <div class="flex items-center gap-3 border-b border-slate-800 pb-4 mb-6">
+                    <div class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                    <h2 class="text-xl font-bold text-emerald-400 tracking-tight">Your Strategic Daily Plan</h2>
+                </div>
+                <div id="outputMarkdown" class="space-y-4 text-slate-300 leading-relaxed text-sm max-w-none
+                    [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-teal-300 [&_h3]:mt-6 [&_h3]:mb-2
+                    [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2
+                    [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-2
+                    [&_strong]:text-slate-100 [&_strong]:font-semibold"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function generateRoadmap() {
+            const textInput = document.getElementById('taskInput').value;
+            const actionButton = document.getElementById('generateBtn');
+            const statusLoader = document.getElementById('loader');
+            const resultDisplay = document.getElementById('resultContainer');
+            const rawOutput = document.getElementById('outputMarkdown');
+
+            if (!textInput.trim()) {
+                alert("Please give the AI some context about your assignments or schedule!");
+                return;
+            }
+
+            actionButton.disabled = true;
+            statusLoader.classList.remove('hidden');
+            resultDisplay.classList.add('hidden');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tasks: textInput })
+                });
+                const data = await response.json();
+                
+                if (data.schedule) {
+                    rawOutput.innerHTML = marked.parse(data.schedule);
+                    resultDisplay.classList.remove('hidden');
+                } else {
+                    alert(data.error || "An unknown processing error occurred.");
+                }
+            } catch (err) {
+                alert("Could not reach your local Python backend. Make sure app.py is running!");
+            } finally {
+                actionButton.disabled = false;
+                statusLoader.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
